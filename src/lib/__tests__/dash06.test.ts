@@ -36,6 +36,7 @@ import * as statements from '../books/statements';
 import { shiftDay } from '../budget/reportView';
 import * as balanceSheetCard from '../home/balanceSheetCard';
 import * as bookTop from '../home/bookTop'; // DASH-09 (2027-01-02): the leaf of a book's four numbers, which the top reads
+import * as travelTop from '../home/travelTop'; // DASH-10 (2027-01-02): the leaf of the travel page's four numbers, which the top reads
 import * as dashboardPages from '../home/dashboardPages'; // DASH-09 (2027-01-02): the leaf of the Dashboard's pages
 import { balanceSheetDaysOf, type BalanceMonthsRead, type BalanceSheetDay, type BalanceSheetRead, type BankAccountRead, type BankTie } from '../home/balanceSheetCard';
 import * as compareCards from '../home/compareCards';
@@ -1253,7 +1254,7 @@ const dialogOn = (set: Stage): Props => set.load(DIALOG, { 'lucide-react': pictu
 const topOn = (set: Stage, readers: { readonly readBalanceMoves: unknown; readonly readStatementEntries: unknown }): Props => set.load(TOP, {
   '@/components/home/homePicks': AMOUNTS_SHOWN, '@/components/home/HomeReport': { LinePanel: 'line-panel' }, '@/components/shell/FrameDialog': dialogOn(set),
   '@/lib/home/hiddenAmounts': hiddenAmounts, '@/lib/home/homeReport': homeReport,
-  'lucide-react': pictures('Banknote', 'BriefcaseBusiness', 'ChartCandlestick', 'ChartColumnBig', 'ChartLine', 'ChevronDown', 'ChevronRight', 'PiggyBank', 'Plane', 'ReceiptText', 'Scale', 'UserRound', 'Wallet'), '@/components/home/HomePageLink': { default: 'home-page-link' }, '@/lib/home/bookTop': bookTop, '@/lib/home/compareCards': compareCards, '@/lib/home/dashboardPages': dashboardPages,
+  'lucide-react': pictures('Banknote', 'BriefcaseBusiness', 'CalendarDays', 'ChartCandlestick', 'ChartColumnBig', 'ChartLine', 'ChevronDown', 'ChevronRight', 'PiggyBank', 'Plane', 'ReceiptText', 'Scale', 'UserRound', 'Wallet'), '@/components/home/HomePageLink': { default: 'home-page-link' }, '@/lib/home/bookTop': bookTop, '@/lib/home/compareCards': compareCards, '@/lib/home/dashboardPages': dashboardPages, '@/lib/home/travelTop': travelTop, // DASH-10 (2027-01-02): re-pointed — the top draws the travel page too: the picture of its days, and the leaf of its four numbers
   '@/components/home/WorthChart': { default: 'worth-chart' },
   '@/components/home/balanceSheetReads': { readBalanceMoves: readers.readBalanceMoves },
   '@/components/home/statementReads': { readStatementEntries: readers.readStatementEntries },

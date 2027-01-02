@@ -33,6 +33,7 @@ import { shiftDay } from '../budget/reportView';
 import * as balanceSheetCard from '../home/balanceSheetCard';
 import { balanceSheetCardsOf, balanceSheetDaysOf, type BalanceMonthsRead, type BalanceSheetDay, type BalanceSheetDays, type BalanceSheetRead, type BankAccountRead } from '../home/balanceSheetCard';
 import * as bookTop from '../home/bookTop';
+import * as travelTop from '../home/travelTop'; // DASH-10 (2027-01-02): the leaf of the travel page's four numbers, which the top reads
 import {
   BOOK_NUMBERS, BOOK_SIDES, CLOSING_BALANCE_WORDS, MOST_LINE_POINTS, NET_OF_MARGIN_WORDS, NO_LIVE_PRICES_WORDS, NO_PLAN_WORDS, ON_PLAN_WORDS, OPEN_CARD, OVER_PLAN_WORDS, UNDER_PLAN_WORDS,
   VS_PLAN_WORDS, cashCardOf, equityCardOf, sideCardOf,
@@ -41,7 +42,7 @@ import * as cashActivities from '../home/cashActivities';
 import * as compareCards from '../home/compareCards';
 import { NOTHING_IN_DATES_WORDS, type CompareRead } from '../home/compareCards';
 import * as dashboardPages from '../home/dashboardPages';
-import { BOOKS_MENU_WORDS, DATE_PARAMS, HOME_BOOKS, HOME_PAGES, HOME_PAGE_NAMES, homePageOf, homePagePath, homePageWith, type HomeBook, type HomePage } from '../home/dashboardPages';
+import { BOOKS_MENU_WORDS, DATE_PARAMS, HOME_BOOKS, HOME_PAGES, HOME_PAGE_NAMES, homeMenuNameOf, homePageOf, homePagePath, homePageWith, type HomeBook, type HomePage } from '../home/dashboardPages'; // DASH-10 (2027-01-02): and the leaf's words for a row of the menu
 import * as hiddenAmounts from '../home/hiddenAmounts';
 import { HIDDEN_WORDS } from '../home/hiddenAmounts';
 import * as homeBanner from '../home/homeBanner';
@@ -623,7 +624,7 @@ const nameOf = (button: Drawn): string => (typeof button.props['aria-label'] ===
 const NEXT_LINK = { default: 'a' } as const;
 /** The leaves the pages' code reads: the real ones. */
 const LEAVES: Props = {
-  '@/lib/answers': answers, '@/lib/books/functionalCurrency': functionalCurrency, '@/lib/home/balanceSheetCard': balanceSheetCard, '@/lib/home/bookTop': bookTop, '@/lib/home/cashActivities': cashActivities,
+  '@/lib/answers': answers, '@/lib/books/functionalCurrency': functionalCurrency, '@/lib/home/balanceSheetCard': balanceSheetCard, '@/lib/home/bookTop': bookTop, '@/lib/home/cashActivities': cashActivities, '@/lib/home/travelTop': travelTop, // DASH-10 (2027-01-02): re-pointed — and the leaf of the travel page's four numbers, which the top reads
   '@/lib/home/compareCards': compareCards, '@/lib/home/dashboardPages': dashboardPages, '@/lib/home/hiddenAmounts': hiddenAmounts, '@/lib/home/homeBanner': homeBanner, '@/lib/home/homeDates': homeDates,
   '@/lib/home/homeExport': homeExport, '@/lib/home/homeReport': homeReport, '@/lib/home/homeStatements': homeStatements, '@/lib/home/homeTop': homeTop, '@/lib/home/monthCards': monthCards,
   '@/lib/home/statementCard': statementCard, '@/lib/home/worthChart': worthChart, '@/lib/operations/ledger': ledger, '@/lib/operations/work': operationsWork, '@/lib/shellFrame': shellFrame, '@/lib/table/words': tableWords,
@@ -654,7 +655,7 @@ function homeOn(reads: Reads, kept: Readonly<Record<string, string>> = {}) {
   const around: Props = {
     ...LEAVES, '@/components/home/HomePageLink': link, '@/components/home/LineEntries': lineEntries,
     '@/components/home/statementReads': { readStatementEntries }, '@/components/home/balanceSheetReads': { readBalanceMoves },
-    'lucide-react': pictures('ArrowDownRight', 'ArrowUpRight', 'Banknote', 'BriefcaseBusiness', 'ChartCandlestick', 'ChartColumnBig', 'ChartLine', 'ChevronDown', 'ChevronRight', 'Download', 'Eye', 'EyeOff', 'Info', 'Maximize2', 'PiggyBank', 'Plane', 'Printer', 'ReceiptText', 'Rows3', 'Scale', 'Search', 'UserRound', 'Wallet', 'X'),
+    'lucide-react': pictures('ArrowDownRight', 'ArrowUpRight', 'Banknote', 'BriefcaseBusiness', 'CalendarDays', 'ChartCandlestick', 'ChartColumnBig', 'ChartLine', 'ChevronDown', 'ChevronRight', 'Download', 'Eye', 'EyeOff', 'Info', 'Maximize2', 'PiggyBank', 'Plane', 'Printer', 'ReceiptText', 'Rows3', 'Scale', 'Search', 'UserRound', 'Wallet', 'X'), // DASH-10 (2027-01-02): re-pointed — and the picture of the travel page's days
   };
   const picks = set.load(PICKS, around);
   const shared: Props = { ...around, '@/components/home/homePicks': picks, '@/components/shell/FrameDialog': set.load(DIALOG, around) };
@@ -716,8 +717,8 @@ const numbersIn = (home: Home): string[] => home.page.all('[data-top-card]').map
 
 test('P1 THE ADDRESSES — each page’s address, and the page at it; an address with a slash more, one in capitals, one of no page and no address at all are none of them; the two dates are carried to a page, each alone too, in their own order and still written as an address writes them, and nothing else of an address goes along; the books’ words are the books’ own and the two params the dates’ own; and the leaf imports two things', () => {
   // THE PAGES, AND WHERE EACH STANDS.
-  assert.deepEqual([[...HOME_BOOKS], [...HOME_PAGES]], [['personal', 'business', 'trading'], ['dashboard', 'statements', 'personal', 'business', 'trading']]);
-  assert.deepEqual(HOME_PAGES.map(homePagePath), ['/home', '/home/statements', '/home/personal', '/home/business', '/home/trading']);
+  assert.deepEqual([[...HOME_BOOKS], [...HOME_PAGES]], [['personal', 'business', 'trading'], ['dashboard', 'statements', 'personal', 'business', 'trading', 'travel']]); // DASH-10 (2027-01-02): re-pointed — a sixth page, of your travel, after the books; five until then
+  assert.deepEqual(HOME_PAGES.map(homePagePath), ['/home', '/home/statements', '/home/personal', '/home/business', '/home/trading', '/home/travel']); // DASH-10 (2027-01-02): re-pointed — and its address
   assert.equal(homePagePath('dashboard'), ANSWERS_HOME);
   assert.deepEqual(HOME_PAGES.map((page) => homePageOf(homePagePath(page))), [...HOME_PAGES], 'the page at each address');
 
@@ -731,12 +732,12 @@ test('P1 THE ADDRESSES — each page’s address, and the page at it; an address
   assert.equal(homePageOf(null), null, 'no address');
 
   // THE NAMES: the Dashboard's own, and the three books' as the books say them.
-  assert.deepEqual([HOME_PAGE_NAMES, BOOKS_MENU_WORDS], [{ dashboard: HOME_NAME, statements: 'Statements', personal: 'Personal', business: 'Business', trading: 'Trading' }, 'Books']);
+  assert.deepEqual([HOME_PAGE_NAMES, BOOKS_MENU_WORDS], [{ dashboard: HOME_NAME, statements: 'Statements', personal: 'Personal', business: 'Business', trading: 'Trading', travel: 'Travel' }, 'Books']); // DASH-10 (2027-01-02): re-pointed — and the name of the sixth
   assert.deepEqual(HOME_BOOKS.map((book) => HOME_PAGE_NAMES[book]), [BOOK_WORDS.personal, BOOK_WORDS.sole_prop, BOOK_WORDS.trading], 'held to the books’ words');
   assert.deepEqual([[...DATE_PARAMS], Object.keys(HOME_DATE_PARAMS)], [[HOME_DATE_PARAMS.from, HOME_DATE_PARAMS.to], ['from', 'to']], 'held to the dates’ params');
 
   // THE DATES, CARRIED.
-  assert.deepEqual(HOME_PAGES.map((page) => homePageWith(page, BAR_SEARCH)), ['/home', '/home/statements', '/home/personal', '/home/business', '/home/trading'].map((path) => `${path}?from=2046-02-01&to=2046-05-31`));
+  assert.deepEqual(HOME_PAGES.map((page) => homePageWith(page, BAR_SEARCH)), ['/home', '/home/statements', '/home/personal', '/home/business', '/home/trading', '/home/travel'].map((path) => `${path}?from=2046-02-01&to=2046-05-31`)); // DASH-10 (2027-01-02): re-pointed — the dates are carried to the sixth as to the others
   assert.deepEqual(
     ['?from=2046-02-01', '?to=2046-05-31', 'to=2046-05-31&from=2046-02-01', '', '?', '?from=', '?view=months'].map((search) => homePageWith('business', search)),
     ['/home/business?from=2046-02-01', '/home/business?to=2046-05-31', '/home/business?from=2046-02-01&to=2046-05-31', '/home/business', '/home/business', '/home/business?from=', '/home/business'],
@@ -777,7 +778,7 @@ function menuAt(address: string | null, open: boolean, search = '') {
   const navigation = { usePathname: (): string | null => address };
   const rail = set.load(RAIL, {
     'next/link': NEXT_LINK, 'next/navigation': navigation,
-    'lucide-react': pictures('BriefcaseBusiness', 'CalendarDays', 'ChartCandlestick', 'Clock3', 'ExternalLink', 'FileChartColumn', 'Globe', 'LayoutDashboard', 'PanelLeftClose', 'PanelLeftOpen', 'Search', 'SquareCheck', 'UserRound', 'X'),
+    'lucide-react': pictures('BriefcaseBusiness', 'CalendarDays', 'ChartCandlestick', 'Clock3', 'ExternalLink', 'FileChartColumn', 'Globe', 'LayoutDashboard', 'PanelLeftClose', 'PanelLeftOpen', 'Plane', 'Search', 'SquareCheck', 'UserRound', 'X'), // DASH-10 (2027-01-02): re-pointed — and the picture of the row of your travel
     '@/lib/home/dashboardPages': dashboardPages, '@/components/home/HomePageLink': set.load(LINK, { 'next/link': NEXT_LINK, 'next/navigation': navigation, '@/lib/home/dashboardPages': dashboardPages }),
     '@/lib/offer': offer, '@/lib/nav': nav, '@/lib/shellFrame': shellFrame, '@/lib/toolRegistry': toolRegistry,
     '@/components/shell/AllTools': { default: 'all-tools' }, '@/components/shell/ShellBrand': { default: 'shell-brand' },
@@ -789,7 +790,7 @@ function menuAt(address: string | null, open: boolean, search = '') {
 /** What a link carries that a reader is told or a browser reads: everything but what it hears and what it holds. */
 const carriedBy = ({ props }: Drawn): Props => Object.fromEntries(Object.entries(props).filter(([name, held]) => name !== 'children' && typeof held !== 'function' && held !== undefined));
 
-test('P2 THE LINK — drawn, it goes to its page with no dates and has not read the address; when a pointer comes to it, when one goes down on it and when it takes the focus it reads the address then, and carries its two dates and nothing else; the dates it carries are those the address holds at that moment; from another page of the app, and from no address, it carries none and reads none; in the menu it is a row, and says it is the page the reader is on there alone; out of it it is neither; the menu’s five rows are it, each its own picture and then its name, its title its name while the menu is folded; and neither it nor the menu asks Next for the query or for its router', () => {
+test('P2 THE LINK — drawn, it goes to its page with no dates and has not read the address; when a pointer comes to it, when one goes down on it and when it takes the focus it reads the address then, and carries its two dates and nothing else; the dates it carries are those the address holds at that moment; from another page of the app, and from no address, it carries none and reads none; in the menu it is a row, and says it is the page the reader is on there alone; out of it it is neither; the menu’s six rows are it (DASH-10, 2027-01-02: re-pointed — the row of your travel is the sixth, by words of its own; five until then), each its own picture and then its name, its title its name while the menu is folded; and neither it nor the menu asks Next for the query or for its router', () => {
   const DATES = 'from=2046-02-01&to=2046-05-31';
   const COMES = ['onPointerEnter', 'onPointerDown', 'onFocus'] as const;
 
@@ -838,39 +839,42 @@ test('P2 THE LINK — drawn, it goes to its page with no dates and has not read 
   assert.equal(out.props.onClick, undefined, 'a press does nothing beside going there');
   assert.deepEqual(carriedBy(linkAt('/home', '').show({ page: 'trading' })), { href: '/home/trading', 'data-home-page-link': 'trading' });
 
+  // DASH-10 (2027-01-02): re-pointed — a sixth row, of your travel, the fourth under the books' name: its own picture, and the leaf's words for its row (homeMenuNameOf),
+  // which are not its page's name; every other row is named by its page's, as it was.
   // THE MENU'S OWN ROWS: the Dashboard and the Statements in its first group, then the three books under their name. Each is the one link, a row of
   // the menu, its own picture and then its name; folded, the picture is all that is drawn of it, and its name is its title.
-  const PICTURED = ['dashboard LayoutDashboard Dashboard', 'statements FileChartColumn Statements', 'personal UserRound Personal', 'business BriefcaseBusiness Business', 'trading ChartCandlestick Trading'];
+  const PICTURED = ['dashboard LayoutDashboard Dashboard', 'statements FileChartColumn Statements', 'personal UserRound Personal', 'business BriefcaseBusiness Business', 'trading ChartCandlestick Trading', 'travel Plane Travel report'];
   const rowsOf = ({ rows }: ReturnType<typeof menuAt>): string[] => rows.map((each) => [each.props['data-home-page-link'], ...picturesIn(each), ...wordsIn(each, 'span')].join(' '));
   const folded = menuAt('/home/business', false);
-  assert.deepEqual([rowsOf(folded), HOME_PAGES.map((page) => `${page} ${HOME_PAGE_NAMES[page]}`)], [PICTURED, PICTURED.map((row) => row.split(' ').filter((_, i) => i !== 1).join(' '))]);
-  assert.equal(new Set(folded.rows.flatMap(picturesIn)).size, 5, 'no two pages under one picture');
+  assert.deepEqual([rowsOf(folded), HOME_PAGES.map((page) => `${page} ${homeMenuNameOf(page)}`)], [PICTURED, PICTURED.map((row) => row.split(' ').filter((_, i) => i !== 1).join(' '))]);
+  assert.equal(new Set(folded.rows.flatMap(picturesIn)).size, 6, 'no two pages under one picture');
   assert.deepEqual(folded.rows.map((each) => carriedBy(each)), [
     { href: '/home', title: 'Dashboard', className: 'fr-rail__row', 'data-menu-row': true, 'data-home-page-link': 'dashboard' },
     { href: '/home/statements', title: 'Statements', className: 'fr-rail__row', 'data-menu-row': true, 'data-home-page-link': 'statements' },
     { href: '/home/personal', title: 'Personal', className: 'fr-rail__row', 'data-menu-row': true, 'data-home-page-link': 'personal' },
     { href: '/home/business', 'aria-current': 'page', title: 'Business', className: 'fr-rail__row', 'data-menu-row': true, 'data-home-page-link': 'business' },
     { href: '/home/trading', title: 'Trading', className: 'fr-rail__row', 'data-menu-row': true, 'data-home-page-link': 'trading' },
+    { href: '/home/travel', title: 'Travel report', className: 'fr-rail__row', 'data-menu-row': true, 'data-home-page-link': 'travel' },
   ]);
   for (const each of folded.rows) assert.deepEqual(each.kids.map((kid) => (typeof kid === 'string' ? kid : kid.tag)), [picturesIn(each)[0], 'span'], 'its picture, then its name');
   // Wide, a row's name is drawn, and it has no title to say it twice.
   const wide = menuAt('/home', true);
-  assert.deepEqual([rowsOf(wide), wide.rows.map(({ props }) => props.title), wide.rows.map(({ props }) => props['aria-current'])], [PICTURED, [undefined, undefined, undefined, undefined, undefined], ['page', undefined, undefined, undefined, undefined]]);
+  assert.deepEqual([rowsOf(wide), wide.rows.map(({ props }) => props.title), wide.rows.map(({ props }) => props['aria-current'])], [PICTURED, [undefined, undefined, undefined, undefined, undefined, undefined], ['page', undefined, undefined, undefined, undefined, undefined]]);
   // The two groups: the first a list of two, the second named for the books.
   const first = wide.menu.all('[data-rail-home]');
   const books = wide.menu.all('.fr-rail__group').filter(({ props }) => props['aria-label'] === BOOKS_MENU_WORDS);
   assert.deepEqual([first.map(({ tag }) => tag), first.flatMap((group) => group.all('li').map((item) => item.all('[data-home-page-link]').map(({ props }) => props['data-home-page-link']).join()))], [['ul'], ['dashboard', 'statements']]);
-  assert.deepEqual(books.map((group) => [group.props.role, wordsIn(group, 'h2'), group.all('[data-home-page-link]').map(({ props }) => props['data-home-page-link'])]), [['group', ['Books'], ['personal', 'business', 'trading']]]);
+  assert.deepEqual(books.map((group) => [group.props.role, wordsIn(group, 'h2'), group.all('[data-home-page-link]').map(({ props }) => props['data-home-page-link'])]), [['group', ['Books'], ['personal', 'business', 'trading', 'travel']]]); // DASH-10 (2027-01-02): re-pointed — the books' group holds four: your travel's after the books'
   // Pressed, a row sends the drawer back; come to from a page of these, it carries that page's dates, and from another page none.
   wide.tell(wide.rows[3], 'onClick');
   assert.deepEqual(wide.told, ['drawer false']);
   const dated = menuAt('/home/personal', true, `?${DATES}&view=months`);
   dated.tell(dated.rows[4], 'onPointerEnter');
   dated.tell(dated.rows[0], 'onFocus');
-  assert.deepEqual(dated.rows.map(({ props }) => props.href), [`/home?${DATES}`, '/home/statements', '/home/personal', '/home/business', `/home/trading?${DATES}`]);
+  assert.deepEqual(dated.rows.map(({ props }) => props.href), [`/home?${DATES}`, '/home/statements', '/home/personal', '/home/business', `/home/trading?${DATES}`, '/home/travel']);
   const away = menuAt('/made-up', true, `?${DATES}`);
   for (const each of away.rows) away.tell(each, 'onPointerDown');
-  assert.deepEqual([away.rows.map(({ props }) => props.href), away.rows.map(({ props }) => props['aria-current'])], [['/home', '/home/statements', '/home/personal', '/home/business', '/home/trading'], [undefined, undefined, undefined, undefined, undefined]]);
+  assert.deepEqual([away.rows.map(({ props }) => props.href), away.rows.map(({ props }) => props['aria-current'])], [['/home', '/home/statements', '/home/personal', '/home/business', '/home/trading', '/home/travel'], [undefined, undefined, undefined, undefined, undefined, undefined]]);
 
   // THE MENU IS DRAWN ON PAGES THAT ARE BUILT AHEAD: neither file asks Next for the query, nor for its router.
   for (const file of [LINK, RAIL]) assert.deepEqual(['useSearchParams', 'useRouter'].map((hook) => count(code(file), hook)), [0, 0], file);
@@ -968,8 +972,8 @@ test('P3 THE PAGES — the layout draws its children and then the client, once, 
 
   // THE BAND AT EACH: its page's name, over the same dates, holding what it is handed between its two buttons.
   const bands = HOME_PAGES.map((page) => bandAt(homePagePath(page)).inside.filter(({ tag }) => tag === 'page-band'));
-  assert.deepEqual(bands.map((found) => found.map(({ props }) => props.title)), [[HOME_NAME], ['Statements'], ['Personal'], ['Business'], ['Trading']]);
-  assert.equal(new Set(bands.map(([band]) => band.props.title)).size, 5, 'no two pages under one name');
+  assert.deepEqual(bands.map((found) => found.map(({ props }) => props.title)), [[HOME_NAME], ['Statements'], ['Personal'], ['Business'], ['Trading'], ['Travel']]); // DASH-10 (2027-01-02): re-pointed — and the band of the page of your travel, by its page's name
+  assert.equal(new Set(bands.map(([band]) => band.props.title)).size, 6, 'no two pages under one name');
   for (const [band] of bands) assert.deepEqual([band.props.line, band.kids.map((kid) => (typeof kid === 'string' ? kid : kid.tag))], [homeBanner.homeBannerLine(BAR), ['hide-amounts', 'what the band is handed', 'export-report']]);
   assert.deepEqual(['/home/made-up', '/home/', '/home/Business', '/made-up', null].map((address) => bandAt(address).inside.length), [0, 0, 0, 0, 0], 'no band at an address of no page');
 
@@ -986,7 +990,8 @@ test('P3 THE PAGES — the layout draws its children and then the client, once, 
   const host = hostOn(reads);
   const walked: unknown[] = [];
   for (const page of [...HOME_PAGES, 'business', 'dashboard', 'trading', 'statements', 'personal'] as const) walked.push(await host.at(homePagePath(page)));
-  assert.deepEqual(walked, ['dashboard', 'statements', 'personal', 'business', 'trading', 'business', 'dashboard', 'trading', 'statements', 'personal'].map((page) => [`top-of-the-page ${page}`, `card-of-the-page ${page} ok`]));
+  // DASH-10 (2027-01-02): re-pointed — the page of your travel is walked too, the sixth: the host draws its top there, and no card of statements — that page holds none.
+  assert.deepEqual(walked, ['dashboard', 'statements', 'personal', 'business', 'trading', 'travel', 'business', 'dashboard', 'trading', 'statements', 'personal'].map((page) => (page === 'travel' ? [`top-of-the-page ${page}`] : [`top-of-the-page ${page}`, `card-of-the-page ${page} ok`])));
   assert.deepEqual([...host.asked].sort(byText), ['month-ends 2046-02-01 2046-04-20', 'months 2046-02-01 2046-04-20', 'sheets 2046-01-31 2046-04-20', 'statements 2046-02-01 2046-04-20', 'time 2046-02-01 2046-05-31']);
   // AN ADDRESS OF NONE: nothing — never another page in its place — and the page it came from is drawn again when the reader is back.
   for (const address of ['/home/made-up', '/home/', '/home/Personal', null]) assert.deepEqual([await host.at(address), host.page.inside.length], [[], 0], String(address));
@@ -1456,10 +1461,11 @@ test('P6 A NUMBER PRESSED — the top and the card stand on one stage over the o
   }
 
   // ON THE DASHBOARD three numbers open their book's page, by the one link to a page; the fourth, of travel, is no link; and no number there asks the card for anything.
+  // DASH-10 (2027-01-02): re-pointed — the fourth opens the page of your travel, as the three open their books', with its arrow after its name; it was no link until then.
   await home.go('dashboard');
   const links = home.page.all('[data-top-card]').map((card) => card.all('a').map(({ props }) => `${props.className} ${props['data-home-page-link']} ${props.href}`).join());
-  assert.deepEqual(links, ['fr-stat__open personal /home/personal', 'fr-stat__open business /home/business', 'fr-stat__open trading /home/trading', '']);
-  assert.deepEqual(home.page.all('[data-top-card]').map((card) => [card.all('button').length, picturesIn(card).join(' ')]), [[0, 'UserRound ChevronRight'], [0, 'BriefcaseBusiness ChevronRight'], [0, 'ChartCandlestick ChevronRight'], [0, 'Plane']]);
+  assert.deepEqual(links, ['fr-stat__open personal /home/personal', 'fr-stat__open business /home/business', 'fr-stat__open trading /home/trading', 'fr-stat__open travel /home/travel']);
+  assert.deepEqual(home.page.all('[data-top-card]').map((card) => [card.all('button').length, picturesIn(card).join(' ')]), [[0, 'UserRound ChevronRight'], [0, 'BriefcaseBusiness ChevronRight'], [0, 'ChartCandlestick ChevronRight'], [0, 'Plane ChevronRight']]);
   // The dates go along once a reader comes to one of them.
   const toBusiness = home.one('a', numberOn(home, 'business'));
   home.tell(toBusiness, 'onPointerEnter');

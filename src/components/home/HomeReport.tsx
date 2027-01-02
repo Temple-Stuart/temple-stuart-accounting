@@ -66,7 +66,7 @@ import {
   type BalanceSheetCard, type BalanceSheetCards, type BalanceSheetDays, type BalanceSheetMonthCard, type BalanceSheetMonthCards, type BalanceSheetRead, type MonthColumn,
 } from '@/lib/home/balanceSheetCard';
 import { cashActivitiesOf } from '@/lib/home/cashActivities';
-import { HOME_BOOKS, type HomeBook, type HomePage } from '@/lib/home/dashboardPages';
+import { HOME_BOOKS, type HomeBook, type StatementsPage } from '@/lib/home/dashboardPages';
 import { hiddenEntryOf, hiddenIn, hiddenLineOf, hiddenReportOf, hiddenStateOf } from '@/lib/home/hiddenAmounts';
 import { homeBannerLine } from '@/lib/home/homeBanner';
 import {
@@ -137,11 +137,11 @@ const BOOKS_UNREAD: readonly Pick<ReportBookState, 'key' | 'word'>[] = [
 /** DASH-09 (2027-01-02): the key of the first book of each kind — the one its page opens on. */
 const FIRST_KEYS: Readonly<Record<HomeBook, string>> = { personal: PERSONAL_FLOW_KEY, business: BUSINESS_KEY, trading: TRADING_FLOW_KEY };
 /** DASH-09 (2027-01-02): the kind of book a page is of — none, for the Dashboard and the statements' page. */
-const bookPageOf = (page: HomePage): HomeBook | undefined => HOME_BOOKS.find((book) => book === page);
+const bookPageOf = (page: StatementsPage): HomeBook | undefined => HOME_BOOKS.find((book) => book === page);
 /** DASH-09 (2027-01-02): whether a book of the card's is of a kind. Personal and Trading are each one book, under its own key; every other key is a business book's — the first of them, or one by its id. */
 const isOfKind = (key: string, kind: HomeBook): boolean => (kind === 'business' ? key !== FIRST_KEYS.personal && key !== FIRST_KEYS.trading : key === FIRST_KEYS[kind]);
 /** DASH-09 (2027-01-02): the books a page offers: a book's page those of its kind alone, any other every book. */
-function offeredOn<Book extends Pick<ReportBookState, 'key'>>(page: HomePage, books: readonly Book[]): readonly Book[] {
+function offeredOn<Book extends Pick<ReportBookState, 'key'>>(page: StatementsPage, books: readonly Book[]): readonly Book[] {
   const kind = bookPageOf(page);
   return kind === undefined ? books : books.filter(({ key }) => isOfKind(key, kind));
 }
@@ -393,7 +393,7 @@ const openOn = (book: string, statement: ReportStatement): string => JSON.string
 
 interface CardProps {
   readonly state: CardState<ReportBooks>;
-  readonly page: HomePage;
+  readonly page: StatementsPage;
   /** What is picked, and the way to pick another: the whole holds them (DASH-09, 2027-01-02). */
   readonly book: string;
   readonly statement: ReportStatement;
@@ -517,7 +517,7 @@ const EVERY_STATEMENT: readonly ReportStatement[] = REPORT_STATEMENTS.map(({ key
  * WHAT A PAGE SHOWS OF THE BOOKS (DASH-09, 2027-01-02): every statement of every book on the Dashboard; the three of each book a book's page
  * offers; and on the statements' page the one statement open there — of no book at all, when the one picked is not among them.
  */
-function shownOn(page: HomePage, books: readonly ReportBookState[], book: string, statement: ReportStatement): readonly ShownBook[] {
+function shownOn(page: StatementsPage, books: readonly ReportBookState[], book: string, statement: ReportStatement): readonly ShownBook[] {
   if (page === 'statements') return books.filter(({ key }) => key === book).map((one) => ({ book: one, keys: [statement] }));
   return offeredOn(page, books).map((one) => ({ book: one, keys: EVERY_STATEMENT }));
 }
@@ -584,7 +584,7 @@ function PrintedPages({ books, dates, view, hidden }: { readonly books: readonly
 interface PanelProps {
   readonly state: CardState<ReportBooks>;
   /** DASH-09 (2027-01-02): the page, and what is picked on it — the book, its word among the books the page offers (null: it is none of them), and the statement. */
-  readonly page: HomePage;
+  readonly page: StatementsPage;
   readonly book: string;
   readonly statement: ReportStatement;
   readonly word: string | null;
@@ -645,7 +645,7 @@ function ExportPanel({ state, page, book, statement, word }: PanelProps) {
 
 /** What is picked: a book by its key and one of its statements — and the page they were picked on, or come to. */
 interface Picked {
-  readonly on: HomePage;
+  readonly on: StatementsPage;
   readonly book: string;
   readonly statement: ReportStatement;
 }
@@ -653,7 +653,7 @@ interface Picked {
 const FIRST_PICK: Pick<Picked, 'book' | 'statement'> = { book: PERSONAL_FLOW_KEY, statement: 'income' };
 
 /** What a page stands on when it is come to: a book's page on its own book's income statement, the first of several; any other on what was picked before it. */
-function comeTo(page: HomePage, { book, statement }: Pick<Picked, 'book' | 'statement'>): Picked {
+function comeTo(page: StatementsPage, { book, statement }: Pick<Picked, 'book' | 'statement'>): Picked {
   const kind = bookPageOf(page);
   return kind === undefined ? { on: page, book, statement } : { on: page, book: FIRST_KEYS[kind], statement: 'income' };
 }
@@ -663,7 +663,7 @@ function comeTo(page: HomePage, { book, statement }: Pick<Picked, 'book' | 'stat
  * holding the book and the statement that are picked, for both. Another page come to is seen here, as it is drawn: the pick goes along, but the
  * page of a book starts on its own.
  */
-export default function HomeReport({ state, page = 'dashboard' }: { readonly state: CardState<ReportBooks>; readonly page?: HomePage }) {
+export default function HomeReport({ state, page = 'dashboard' }: { readonly state: CardState<ReportBooks>; readonly page?: StatementsPage }) {
   const [held, setHeld] = useState<Picked>(comeTo(page, FIRST_PICK));
   const picked = held.on === page ? held : comeTo(page, held);
   if (picked !== held) setHeld(picked);

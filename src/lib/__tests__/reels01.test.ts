@@ -889,7 +889,7 @@ test('H1 HOME — the card rendered over the route\'s own answers: its title, th
   const boxAt = (pathname: string): string => renderToStaticMarkup(React.createElement(PathnameContext.Provider, { value: pathname }, React.createElement(HomeBlog)));
   assert.equal(boxAt(homePagePath('dashboard')), `${CARD_OPEN('reading')}<p class="ts-live-summary__state" role="status">Reading your stops…</p></div></div>`);
   const [, ...under] = HOME_PAGES;
-  assert.deepEqual([under.length, ...[...under.map(homePagePath), `${homePagePath('dashboard')}/made-up`, '/made-up'].map(boxAt)], [4, '', '', '', '', '', ''], 'no box under the Dashboard, nor anywhere else');
+  assert.deepEqual([under.length, ...[...under.map(homePagePath), `${homePagePath('dashboard')}/made-up`, '/made-up'].map(boxAt)], [5, '', '', '', '', '', '', ''], 'no box under the Dashboard, nor anywhere else'); // DASH-10 (2027-01-02): re-pointed — five pages under the Dashboard, your travel's the fifth, and no box on any; four until then
   // ready — over GET's own answer
   const world = await worldOf(OWNER_EMAIL);
   const got = await quiet(() => routeOf(world).GET());

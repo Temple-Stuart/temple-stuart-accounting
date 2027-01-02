@@ -94,7 +94,7 @@ import {
   type BalanceMonthsRead, type BalanceSheetRead,
 } from '@/lib/home/balanceSheetCard';
 import type { CompareRead } from '@/lib/home/compareCards';
-import { homePageOf, type HomePage } from '@/lib/home/dashboardPages';
+import { TRAVEL_PAGE, homePageOf, type HomePage } from '@/lib/home/dashboardPages';
 import { homeDatePairOf, homeDatesOf, type HomeDates, type HomeSpan } from '@/lib/home/homeDates';
 import {
   CASH_FLOW_TITLE, HomeStatementsError, PERSONAL_FLOW_KEY, PNL_TITLE, booksOf, cashFlowByMonthOf, cashFlowOf, holdsMonthColumns, llcProfitAndLossByMonthOf,
@@ -303,15 +303,19 @@ export function StatementsSectionView({ section }: { section: StatementsSection 
  * read and when they were not, that state itself; a section for each book was drawn here until then (and One truth's card after them,
  * until TRUTHOFF-01, 2026-12-21). Pure: no read — but the card asks the entries of a line that is opened.
  * DASH-09 (2027-01-02): and it is handed the page, which it hands the card: the Dashboard when it is told none.
+ * DASH-10 (2027-01-02): on the page of your travel the top is drawn and no card: that page holds no statement, and is handed no other page's.
+ * With no card there, no Export panel stands, so the band's Export stays off on it (HomeBandButtons.tsx).
  */
 export function HomeStatementsView({ state, top, page }: { state: HomeStatementsState; top?: ReactNode; page?: HomePage }) {
   if (state.kind === 'refused') return null;
   return (
     <>
       {top}
-      <div data-home-statements={state.kind}>
-        <HomeReport state={state.kind === 'ok' ? { kind: 'ok', value: state.report } : state} page={page} />
-      </div>
+      {page !== TRAVEL_PAGE && (
+        <div data-home-statements={state.kind}>
+          <HomeReport state={state.kind === 'ok' ? { kind: 'ok', value: state.report } : state} page={page} />
+        </div>
+      )}
     </>
   );
 }

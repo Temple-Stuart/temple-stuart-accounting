@@ -28,6 +28,7 @@ import { shiftDay } from '../budget/reportView';
 import * as balanceSheetCard from '../home/balanceSheetCard';
 import { balanceSheetDaysOf, type BalanceMonthsRead, type BalanceSheetDay, type BalanceSheetRead, type BankAccountRead } from '../home/balanceSheetCard';
 import * as bookTop from '../home/bookTop'; // DASH-09 (2027-01-02): the leaf of a book's four numbers, which the top reads
+import * as travelTop from '../home/travelTop'; // DASH-10 (2027-01-02): the leaf of the travel page's four numbers, which the top reads
 import * as cashActivities from '../home/cashActivities';
 import * as dashboardPages from '../home/dashboardPages'; // DASH-09 (2027-01-02): the leaf of the Dashboard's pages
 import * as compareCards from '../home/compareCards';
@@ -515,12 +516,12 @@ function homeOn(kept: Readonly<Record<string, string>> = {}) {
     return saved === M_INNS.code ? lost('made-up: $610.00 of inns would not come') : fine(entriesOver(book, saved, from, through));
   };
   const leaves: Props = {
-    '@/lib/books/functionalCurrency': functionalCurrency, '@/lib/home/balanceSheetCard': balanceSheetCard, '@/lib/home/bookTop': bookTop, '@/lib/home/cashActivities': cashActivities, '@/lib/home/compareCards': compareCards, '@/lib/home/dashboardPages': dashboardPages, // DASH-09 (2027-01-02): re-pointed — and the two leaves the top and the card read since: a book's four numbers, and the Dashboard's pages
+    '@/lib/books/functionalCurrency': functionalCurrency, '@/lib/home/balanceSheetCard': balanceSheetCard, '@/lib/home/bookTop': bookTop, '@/lib/home/cashActivities': cashActivities, '@/lib/home/compareCards': compareCards, '@/lib/home/dashboardPages': dashboardPages, '@/lib/home/travelTop': travelTop, // DASH-09 (2027-01-02): re-pointed — and the two leaves the top and the card read since: a book's four numbers, and the Dashboard's pages // DASH-10 (2027-01-02): re-pointed — and the leaf of the travel page's four numbers, which the top reads
     '@/lib/home/hiddenAmounts': hiddenAmounts, '@/lib/home/homeBanner': homeBanner, '@/lib/home/homeDates': homeDates, '@/lib/home/homeExport': homeExport, '@/lib/home/homeReport': homeReport,
     '@/lib/home/homeStatements': homeStatements, '@/lib/home/homeTop': homeTop, '@/lib/home/monthCards': monthCards, '@/lib/home/statementCard': statementCard, '@/lib/home/worthChart': worthChart,
     '@/lib/operations/ledger': ledger, '@/lib/operations/work': operationsWork, '@/lib/shellFrame': shellFrame, '@/lib/table/words': tableWords,
     '@/components/home/LineEntries': lineEntries, '@/components/home/statementReads': { readStatementEntries }, '@/components/home/balanceSheetReads': { readBalanceMoves: null },
-    'lucide-react': pictures('ArrowDownRight', 'ArrowUpRight', 'Banknote', 'BriefcaseBusiness', 'ChartCandlestick', 'ChartColumnBig', 'ChartLine', 'ChevronDown', 'ChevronRight', 'Download', 'Eye', 'EyeOff', 'Info', 'Maximize2', 'PiggyBank', 'Plane', 'Printer', 'ReceiptText', 'Rows3', 'Scale', 'Search', 'UserRound', 'Wallet', 'X'), '@/components/home/HomePageLink': { default: 'home-page-link' }, // DASH-09 (2027-01-02): re-pointed — the pictures of a book's numbers and of the link to the full statements, and the one link to a page stood in
+    'lucide-react': pictures('ArrowDownRight', 'ArrowUpRight', 'Banknote', 'BriefcaseBusiness', 'CalendarDays', 'ChartCandlestick', 'ChartColumnBig', 'ChartLine', 'ChevronDown', 'ChevronRight', 'Download', 'Eye', 'EyeOff', 'Info', 'Maximize2', 'PiggyBank', 'Plane', 'Printer', 'ReceiptText', 'Rows3', 'Scale', 'Search', 'UserRound', 'Wallet', 'X'), '@/components/home/HomePageLink': { default: 'home-page-link' }, // DASH-09 (2027-01-02): re-pointed — the pictures of a book's numbers and of the link to the full statements, and the one link to a page stood in // DASH-10 (2027-01-02): re-pointed — and the picture of the travel page's days
   };
   const shared: Props = { ...leaves, '@/components/home/homePicks': set.load(PICKS, leaves), '@/components/shell/FrameDialog': set.load(DIALOG, leaves) };
   const band = set.load(BAND, shared);

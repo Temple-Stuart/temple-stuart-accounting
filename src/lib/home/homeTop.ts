@@ -38,6 +38,10 @@
  * are not in it: Trading P&L is what is left once they are taken off. Under it stands how many trades closed, counted as the win rate counts
  * them, and the number waits for them no more than Trading P&L does.
  *
+ * WHAT TRAVEL CAME TO, AND WHAT WAS PLANNED FOR IT (travelTotalsOf, DASH-10, 2027-01-02): the lines under travel, worked once for the
+ * Dashboard's Travel spend and for the page of your travel (src/lib/home/travelTop.ts), and beside them the plan those same lines hold —
+ * none when no line holds one, which is not a plan of nothing.
+ *
  * THIS FILE IS PURE: no database, no network, no clock, no environment, no React. Every figure is integer cents, worded by the
  * books' one formatter (functionalCurrency.ts); every refusal is a HomeTopError with its code.
  */
@@ -48,6 +52,7 @@ import { shiftDay } from '@/lib/budget/reportView';
 import { dayCentsOf } from '@/lib/home/compareCards';
 import { lineEntriesOf, type BooksLine, type BooksSpan, type PnlRow, type ProfitAndLoss, type StatementEntriesRead } from '@/lib/home/homeStatements';
 import type { MonthCardAmount } from '@/lib/home/monthCards';
+import { knownSum } from '@/lib/home/statementCard';
 import { linePathOf, shareWords } from '@/lib/home/worthChart';
 import { BOOK_WORDS, type LedgerSheetRow } from '@/lib/operations/ledger';
 import { LOCATION_WORDS } from '@/lib/operations/locationClass';
@@ -144,8 +149,8 @@ function totalRowOf(statement: ProfitAndLoss, key: string): PnlRow {
   throw new HomeTopError('no-row', `the income statement holds no ${key}`);
 }
 
-/** A figure worked from rows of one statement: what it comes to, and what it came to in each month column — null in a month the books were not read over. */
-interface Worked {
+/** A figure worked from rows of one statement: what it comes to, and what it came to in each month column — null in a month the books were not read over. DASH-10 (2027-01-02): exported, for the numbers of the travel page (travelTop.ts). */
+export interface Worked {
   readonly cents: number;
   readonly months: readonly (number | null)[];
 }
@@ -248,9 +253,20 @@ export function tradingCardOf(yours: ProfitAndLoss, trades: ClosedTrades | strin
   return { value: trading.cents > 0 ? `+${words}` : words, under: winRateUnder(trades), line: runningOf(trading.months) };
 }
 
-/** TRAVEL SPEND: the lines under travel, and what they come to a day on the road, half up. */
+/**
+ * THE TOTALS OF YOUR TRAVEL (DASH-10, 2027-01-02): `spent`, the lines under travel by the statement's bottom line, as Travel spend was worked in its
+ * own function until then; and `planned`, the budgets of those same lines that hold one, added and held to whole cents — null when none does.
+ */
+export function travelTotalsOf(yours: ProfitAndLoss): { readonly spent: Worked; readonly planned: number | null } {
+  const { name } = TOP_CARDS.travel;
+  const lines = linesUnder(yours, 'travel');
+  const planned = knownSum(lines.map((row) => row.budget.cents));
+  return { spent: workedOf(name, totalRowOf(yours, 'net income'), lines, []), planned: planned === null ? null : whole(planned, `the plan of ${name}`) };
+}
+
+/** TRAVEL SPEND: the lines under travel, and what they come to a day on the road, half up. DASH-10 (2027-01-02): read of the totals the travel page reads (travelTotalsOf); its figures are as they were. */
 export function travelCardOf(yours: ProfitAndLoss, days: number): TopCard {
-  const spent = workedOf(TOP_CARDS.travel.name, totalRowOf(yours, 'net income'), linesUnder(yours, 'travel'), []);
+  const { spent } = travelTotalsOf(yours);
   return { value: functionalMoneyWords(spent.cents), under: wordsAlone(days === 0 ? NO_TRAVEL_DAYS_WORDS : costADayWords(dayCentsOf(spent.cents, days))), line: runningOf(spent.months) };
 }
 

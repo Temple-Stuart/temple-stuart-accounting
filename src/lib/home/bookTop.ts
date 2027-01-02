@@ -133,8 +133,8 @@ function sideTotalOf(side: BookSide, report: Report): SideTotal {
 
 /** The cents of a whole number of dollars, as the books' formatter writes them: they say nothing, and are left out. */
 const NO_CENTS = /\.00$/;
-/** An amount above nothing, to the dollar, half up — and one under a dollar with its cents. */
-const toTheDollar = (cents: number): string => (cents < 100 ? functionalMoneyWords(cents) : functionalMoneyWords(whole(Math.floor((cents + 50) / 100) * 100, 'an amount to the dollar')).replace(NO_CENTS, ''));
+/** An amount above nothing, to the dollar, half up — and one under a dollar with its cents. DASH-10 (2027-01-02): exported, for the plan under a number of the travel page (travelTop.ts). */
+export const toTheDollar = (cents: number): string => (cents < 100 ? functionalMoneyWords(cents) : functionalMoneyWords(whole(Math.floor((cents + 50) / 100) * 100, 'an amount to the dollar')).replace(NO_CENTS, ''));
 
 /** How far a side is from its plan, in a few words. A variance above nothing helps: more came in than was planned, or less went out. The amount is the figure, and leans no way. */
 function planUnder(side: BookSide, variance: number | null): TopUnder {
