@@ -208,7 +208,7 @@ test('N3 ITS OWN CODE, RUN — the first draw holds the page’s name and the cu
   // DASH-09 (2027-01-02): THE PAGE AT THE ADDRESS names the band — the Dashboard and each page under it, its own name over the same line — and an address that is none of them has no band: nothing is drawn, on the first draw and after it.
   const dated = 'from=2031-01-05&to=2031-01-20';
   assert.deepEqual(HOME_PAGES.map((page) => { const { type, props } = bandOver(dated, homePagePath(page)).draw(); return [type, props.title, props.line]; }), HOME_PAGES.map((page) => [BandStandIn, HOME_PAGE_NAMES[page], ['Jan 5 – Jan 20, 2031', FUNCTIONAL_CURRENCY]]));
-  assert.equal(new Set(HOME_PAGES.map((page) => HOME_PAGE_NAMES[page])).size, 5, 'five pages, five names');
+  assert.deepEqual([HOME_PAGES.length, new Set(HOME_PAGES.map((page) => HOME_PAGE_NAMES[page])).size], [6, 6], 'six pages, six names'); // DASH-10 (2027-01-02): re-pointed — the page of your travel is the sixth, and the line above draws its band by its own name; five pages and five names until then
   for (const none of [`${ANSWERS_HOME}/made-up`, `${ANSWERS_HOME}/`, `${ANSWERS_HOME}/Personal`, '/made-up', '/', null]) {
     const nowhere = bandOver(dated, none);
     assert.deepEqual([nowhere.drawn(), nowhere.passes], [null, [null, null]], `${none}: no band`);

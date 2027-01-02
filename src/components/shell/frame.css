@@ -138,6 +138,14 @@
 .fr-graph__of { font-size: 14px; font-weight: 505; letter-spacing: -0.015em; color: var(--fr-gray); }
 
 .fr-graphs { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(328px, 1fr); gap: var(--fr-gap); }
+/* DASH-10 (2027-01-02): a row that holds the ring alone, as the travel page's does until it has a chart: over the whole width, the ring beside its parts */
+.fr-graphs.fr-graphs--one { grid-template-columns: minmax(0, 1fr); }
+.fr-graphs--one .fr-graph { min-height: 0; }
+@media (min-width: 761px) {
+  .fr-graphs--one .fr-ring { flex-direction: row; justify-content: flex-start; gap: clamp(28px, 5vw, 72px); margin-top: 12px; }
+  .fr-graphs--one .fr-ring__round { margin-top: 0; }
+  .fr-graphs--one .fr-ring__parts { max-width: 560px; }
+}
 .fr-graph { display: flex; flex-direction: column; min-height: 365px; padding: calc(var(--fr-pad) - 5px) var(--fr-pad) var(--fr-pad); }
 .fr-graph__head { display: flex; align-items: center; gap: 4px; min-height: 34px; }
 .fr-graph__head--apart { justify-content: space-between; gap: 8px; }

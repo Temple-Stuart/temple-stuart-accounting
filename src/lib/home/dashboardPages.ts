@@ -13,6 +13,10 @@
  * stand in files that bring much more with them (src/lib/operations/ledger.ts BOOK_WORDS, src/lib/home/homeDates.ts HOME_DATE_PARAMS),
  * and a test holds each to its first (dash09.test.ts).
  *
+ * DASH-10 (2027-01-02) — A SIXTH PAGE: your travel (TRAVEL_PAGE), so five stand under /home, and an address that is none of the six is no
+ * page. It is no book's: it holds no card of statements (StatementsPage is every page that does), and its row of the menu stands under the
+ * books' name, after them (BOOKS_MENU_PAGES), by words of its own (homeMenuNameOf) — the band over the page still titles it by its name.
+ *
  * THIS FILE IS PURE: no database, no network, no clock, no environment, no React.
  */
 import { ANSWERS_HOME } from '@/lib/answers';
@@ -22,21 +26,37 @@ import { HOME_NAME } from '@/lib/home/homeName';
 export const HOME_BOOKS = ['personal', 'business', 'trading'] as const;
 export type HomeBook = (typeof HOME_BOOKS)[number];
 
-/** Every page, in the menu's order: the Dashboard, the statements, then a page for each book. */
-export const HOME_PAGES = ['dashboard', 'statements', ...HOME_BOOKS] as const;
+/** DASH-10 (2027-01-02): the page of your travel. It is no book's. */
+export const TRAVEL_PAGE = 'travel';
+
+/** Every page, in the menu's order: the Dashboard, the statements, then a page for each book. DASH-10 (2027-01-02): and last, after the books, your travel's. */
+export const HOME_PAGES = ['dashboard', 'statements', ...HOME_BOOKS, TRAVEL_PAGE] as const;
 export type HomePage = (typeof HOME_PAGES)[number];
 
-/** Each page's name: its row of the menu, and the title of its band. */
+/** DASH-10 (2027-01-02): a page that holds the card of statements: every one but your travel's. */
+export type StatementsPage = Exclude<HomePage, typeof TRAVEL_PAGE>;
+
+/** Each page's name: its row of the menu, and the title of its band. DASH-10 (2027-01-02): a row of the menu is named by homeMenuNameOf, which says this name for every page but one. */
 export const HOME_PAGE_NAMES: Readonly<Record<HomePage, string>> = {
   dashboard: HOME_NAME,
   statements: 'Statements',
   personal: 'Personal',
   business: 'Business',
   trading: 'Trading',
+  travel: 'Travel',
 };
 
 /** Over the books' rows of the menu. */
 export const BOOKS_MENU_WORDS = 'Books';
+
+/** DASH-10 (2027-01-02): the pages under the books' name in the menu, in their order: each book's, then your travel's. */
+export const BOOKS_MENU_PAGES = [...HOME_BOOKS, TRAVEL_PAGE] as const;
+
+/** DASH-10 (2027-01-02): the row of your travel's page in the menu. */
+export const TRAVEL_MENU_WORDS = 'Travel report';
+
+/** DASH-10 (2027-01-02): a page's row of the menu: its own words for your travel's, and its name for every other. */
+export const homeMenuNameOf = (page: HomePage): string => (page === TRAVEL_PAGE ? TRAVEL_MENU_WORDS : HOME_PAGE_NAMES[page]);
 
 /** Where a page stands: the Dashboard at /home itself, every other under it by its own key. */
 export const homePagePath = (page: HomePage): string => (page === 'dashboard' ? ANSWERS_HOME : `${ANSWERS_HOME}/${page}`);

@@ -74,14 +74,18 @@
  * page a reader is on, and says on its own row which page is open, by the whole address. So this file reads the Dashboard's address and
  * its name no more (ANSWERS_HOME and HOME_NAME, as the lines of DASH-01 above say): the pages' leaf holds both, and the row's words are
  * HOME_PAGE_NAMES. A page of these that is open is said by the link; a tool still by activeToolOf.
+ *
+ * DASH-10 (2027-01-02) — A ROW FOR YOUR TRAVEL. The books' group holds a fourth row, after Trading: the page of your travel, by the leaf's
+ * own list (BOOKS_MENU_PAGES). A row's words are the leaf's for its row (homeMenuNameOf), in its span and in its title while the menu is
+ * folded: HOME_PAGE_NAMES is read here no more, as the lines of DASH-09 above say it is.
  */
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  BriefcaseBusiness, CalendarDays, ChartCandlestick, Clock3, ExternalLink, FileChartColumn, Globe, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Search, SquareCheck, UserRound, X,
+  BriefcaseBusiness, CalendarDays, ChartCandlestick, Clock3, ExternalLink, FileChartColumn, Globe, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Plane, Search, SquareCheck, UserRound, X,
 } from 'lucide-react';
-import { BOOKS_MENU_WORDS, HOME_BOOKS, HOME_PAGE_NAMES, type HomePage } from '@/lib/home/dashboardPages';
+import { BOOKS_MENU_PAGES, BOOKS_MENU_WORDS, homeMenuNameOf, type HomePage } from '@/lib/home/dashboardPages';
 import { TOOL_GATE } from '@/lib/offer';
 import { navFamilies, navToolByName, type NavTool } from '@/lib/nav';
 import {
@@ -107,8 +111,8 @@ interface Props {
 
 /** Each shortcut's picture. */
 const SHORTCUT_PICTURES = { Calendar: CalendarDays, Tasks: SquareCheck, Time: Clock3 } as const;
-/** DASH-09 (2027-01-02): the picture of each page of the Dashboard's. */
-const PAGE_PICTURES = { dashboard: LayoutDashboard, statements: FileChartColumn, personal: UserRound, business: BriefcaseBusiness, trading: ChartCandlestick } as const;
+/** DASH-09 (2027-01-02): the picture of each page of the Dashboard's. DASH-10 (2027-01-02): and of your travel's. */
+const PAGE_PICTURES = { dashboard: LayoutDashboard, statements: FileChartColumn, personal: UserRound, business: BriefcaseBusiness, trading: ChartCandlestick, travel: Plane } as const;
 
 /** The shortcuts, each its registry name and the page it opens. One that opens none is a mistake in the list, said by its name. */
 const SHORTCUTS = SHORTCUT_TOOLS.map((shortcut) => {
@@ -161,13 +165,13 @@ export default function Rail({ activeModule, onSelectModule, entitledKeys, isAdm
   const active = activeToolOf(pathname, activeModule);
   const sendBack = () => setDrawer(false);
   const shutTools = () => setPanel(null);
-  /** DASH-09 (2027-01-02): the row of a page of the Dashboard's — its picture, then its name; folded, it is named by its title. */
+  /** DASH-09 (2027-01-02): the row of a page of the Dashboard's — its picture, then its name; folded, it is named by its title. DASH-10 (2027-01-02): named by the leaf's words for its row. */
   const pageRow = (page: HomePage) => {
     const Picture = PAGE_PICTURES[page];
     return (
-      <HomePageLink key={page} page={page} inMenu onPress={sendBack} title={open ? undefined : HOME_PAGE_NAMES[page]} className="fr-rail__row">
+      <HomePageLink key={page} page={page} inMenu onPress={sendBack} title={open ? undefined : homeMenuNameOf(page)} className="fr-rail__row">
         <Picture aria-hidden="true" />
-        <span>{HOME_PAGE_NAMES[page]}</span>
+        <span>{homeMenuNameOf(page)}</span>
       </HomePageLink>
     );
   };
@@ -230,7 +234,7 @@ export default function Rail({ activeModule, onSelectModule, entitledKeys, isAdm
         </ul>
         <div role="group" aria-label={BOOKS_MENU_WORDS} className="fr-rail__group">
           <h2 className="fr-rail__name">{BOOKS_MENU_WORDS}</h2>
-          {HOME_BOOKS.map(pageRow)}
+          {BOOKS_MENU_PAGES.map(pageRow)}
         </div>
         <div role="group" aria-label={SHORTCUTS_WORDS} className="fr-rail__group">
           <h2 className="fr-rail__name">{SHORTCUTS_WORDS}</h2>

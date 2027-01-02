@@ -28,7 +28,7 @@
 import type { CardState } from '@/components/home/HomeStatementCard';
 import { FUNCTIONAL_CURRENCY } from '@/lib/books/functionalCurrency';
 import type { IsoDay } from '@/lib/budget/report';
-import { HOME_PAGE_NAMES, type HomePage } from '@/lib/home/dashboardPages';
+import { HOME_PAGE_NAMES, type StatementsPage } from '@/lib/home/dashboardPages';
 import { HomeReportError, REPORT_STATEMENTS, type Report, type ReportLine, type ReportPlace, type ReportRow, type ReportStatement } from '@/lib/home/homeReport';
 import { MONTH_NAMES, NOTE_JOIN } from '@/lib/home/monthCards';
 import { csvMoney, csvText } from '@/lib/table/csv';
@@ -86,7 +86,7 @@ export interface TakenWords {
  * page's book can be one that is not among the books (no word, null): it has no name to be taken by, so nothing is said of it here (null) and
  * nothing is taken. The other pages read neither the word nor the statement.
  */
-export function takenWordsOf(page: HomePage, word: string | null, statement: ReportStatement): TakenWords | null {
+export function takenWordsOf(page: StatementsPage, word: string | null, statement: ReportStatement): TakenWords | null {
   if (page === 'dashboard') return { words: EXPORT_TAKES_WORDS, named: [] };
   if (page === 'statements') return word === null ? null : { words: `${statementNameOf(word, statement)}.`, named: [word, STATEMENT_TITLES[statement]] };
   const name = HOME_PAGE_NAMES[page];

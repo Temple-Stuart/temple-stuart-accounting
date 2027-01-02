@@ -30,7 +30,7 @@ import { code, comments, functionBody } from '../sourceText';
 import { ANSWERS_HOME } from '../answers';
 import * as homeName from '../home/homeName';
 import { HOME_NAME } from '../home/homeName';
-import { HOME_PAGE_NAMES } from '../home/dashboardPages';
+import { HOME_PAGE_NAMES, homeMenuNameOf } from '../home/dashboardPages'; // DASH-10 (2027-01-02): and the leaf's words for a row of the menu
 import { BALANCE_SHEET_TITLE, PERSONAL_EYEBROW, type BalanceSheetCard, type BalanceSheetCardRow } from '../home/balanceSheetCard';
 import { CASH_FLOW_TITLE, PNL_TITLE, type CashFlow, type CashFlowFigure, type CashFlowRow, type PnlItem, type PnlRow, type ProfitAndLoss } from '../home/homeStatements';
 import type { MonthCardAmount } from '../home/monthCards';
@@ -269,10 +269,15 @@ test('K1 THE NAME — the page at /home is named Dashboard, by one constant in a
   assert.equal(count(code(PAGES_LEAF), "import { HOME_NAME } from '@/lib/home/homeName';"), 1, 'by an import of its own: the names of the pages read the leaf');
   assert.equal(count(code(PAGES_LEAF), '  dashboard: HOME_NAME,'), 1, 'the first of the names is the leaf’s');
   assert.equal(HOME_PAGE_NAMES.dashboard, HOME_NAME, 'and the Dashboard’s row is named by it');
-  assert.equal(count(rail, "import { BOOKS_MENU_WORDS, HOME_BOOKS, HOME_PAGE_NAMES, type HomePage } from '@/lib/home/dashboardPages';"), 1, 'the rail reads the names');
-  assert.equal(count(rail, 'title={open ? undefined : HOME_PAGE_NAMES[page]}'), 1, 'the row’s title — all a folded rail has to name the row by'); // FRAME-01 (2026-12-29): re-pointed — on the row while the rail is folded alone; title={HOME_NAME}, always, until then
-  assert.equal(count(rail, '<span>{HOME_PAGE_NAMES[page]}</span>'), 1, 'the row’s words'); // FRAME-01 (2026-12-29): re-pointed — drawn always, hidden by the stylesheet while the rail is folded; drawn only while it was open, in a class of its own, until then
-  assert.equal(count(rail, 'HOME_PAGE_NAMES'), 3, 'read three times: the import, the title, the words');
+  // DASH-10 (2027-01-02): re-pointed — the menu has a row for your travel, whose words are not its page's name, so the rail reads each row's name through
+  // homeMenuNameOf, the leaf's words for a row; it read HOME_PAGE_NAMES itself, three times, until then. The leaf's own line of it is held below: every
+  // row but that one is named by its page's name, so the Dashboard's row is the leaf's constant still.
+  assert.equal(count(rail, "import { BOOKS_MENU_PAGES, BOOKS_MENU_WORDS, homeMenuNameOf, type HomePage } from '@/lib/home/dashboardPages';"), 1, 'the rail reads the names');
+  assert.equal(count(rail, 'title={open ? undefined : homeMenuNameOf(page)}'), 1, 'the row’s title — all a folded rail has to name the row by'); // FRAME-01 (2026-12-29): re-pointed — on the row while the rail is folded alone; title={HOME_NAME}, always, until then
+  assert.equal(count(rail, '<span>{homeMenuNameOf(page)}</span>'), 1, 'the row’s words'); // FRAME-01 (2026-12-29): re-pointed — drawn always, hidden by the stylesheet while the rail is folded; drawn only while it was open, in a class of its own, until then
+  assert.deepEqual([count(rail, 'homeMenuNameOf'), count(rail, 'HOME_PAGE_NAMES')], [3, 0], 'read three times: the import, the title, the words — and the names themselves no more');
+  assert.equal(count(code(PAGES_LEAF), 'export const homeMenuNameOf = (page: HomePage): string => (page === TRAVEL_PAGE ? TRAVEL_MENU_WORDS : HOME_PAGE_NAMES[page]);'), 1, 'the leaf’s own line: a row is named by its page’s name, but the one of your travel');
+  assert.equal(homeMenuNameOf('dashboard'), HOME_NAME, 'so the Dashboard’s row is named by the leaf’s constant');
   assert.equal(count(rail, 'HOME_NAME'), 0, 'and the leaf’s constant by no other way');
   assert.doesNotMatch(rail, />\s*Home\s*<|title="Home/, 'Home is typed no more');
   // THE RAIL, drawn — on the page itself and on a made-up other.

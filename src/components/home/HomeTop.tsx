@@ -42,10 +42,18 @@
  * Both tops are worked from the same things (workingsOf), so a figure of the one is the other's, and the two reads this makes are made before
  * anything is drawn or not: they are asked once, whichever page a reader opens first, and held while they walk among them. A book that is not
  * there is said in words where its figures would stand, and so are dates that hold no books day.
+ *
+ * DASH-10 (2027-01-02): A TOP FOR YOUR TRAVEL. The Dashboard has a fifth page under it, and the fourth of the Dashboard's numbers opens it as the
+ * other three open their books': there is a page for it now, which the lines of DASH-09 above say there is not.
+ *   · THE TRAVEL PAGE has a top of its own (travelTopStateOf, TravelTopView): four numbers (src/lib/home/travelTop.ts), worked from what the
+ *     Dashboard's own number of travel is worked from, and under them the ring of travel alone, with no pick, over the whole width. It has no
+ *     chart. None of its numbers opens anything: the page holds no statement for one to be a row of.
+ *   · WHAT WAITS FOR WHAT: what was spent and what is left of its plan wait for your income statement alone; what a day cost and how many
+ *     days there were wait for the Time tab too, whose days they are said over.
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Banknote, BriefcaseBusiness, ChartCandlestick, ChartColumnBig, ChartLine, ChevronDown, ChevronRight, PiggyBank, Plane, ReceiptText, Scale, UserRound, Wallet, type LucideIcon,
+  Banknote, BriefcaseBusiness, CalendarDays, ChartCandlestick, ChartColumnBig, ChartLine, ChevronDown, ChevronRight, PiggyBank, Plane, ReceiptText, Scale, UserRound, Wallet, type LucideIcon,
 } from 'lucide-react';
 import type { CardState } from '@/components/home/HomeStatementCard';
 import type { HomeStatementsState } from '@/components/home/HomeStatements';
@@ -61,7 +69,7 @@ import type { IsoDay } from '@/lib/budget/report';
 import { balanceSheetDaysOf, type BalanceSheetDays, type BalanceSheetRead } from '@/lib/home/balanceSheetCard';
 import { BOOK_NUMBERS, OPEN_CARD, cashCardOf, equityCardOf, sideCardOf, type BookKeyOf, type BookNumber, type BookNumberKey, type ChartDays } from '@/lib/home/bookTop';
 import { NOTHING_IN_DATES_WORDS, type CompareRead } from '@/lib/home/compareCards';
-import { HOME_BOOKS, type HomeBook, type HomePage } from '@/lib/home/dashboardPages';
+import { TRAVEL_PAGE, type HomeBook, type HomePage } from '@/lib/home/dashboardPages';
 import { hiddenCardOf, hiddenSpendingOf, hiddenStateOf } from '@/lib/home/hiddenAmounts';
 import { homePickSpanOf, type HomeSpan } from '@/lib/home/homeDates';
 import {
@@ -71,10 +79,11 @@ import { statementsSpanOf, type BooksSpan, type ProfitAndLoss, type StatementEnt
 import {
   HomeTopError, NUMBER_NOT_READ_WORDS, OTHER_PART_WORDS, READING_BOOKS_WORDS, RING, RING_ROUND, TOP_CARDS, TOP_KEYS, TOP_LINE, TOP_NAME,
   businessCardOf, closedTradesOf, personalCardOf, realizedCardOf, ringArcsOf, spendingOf, spendingTitleOf, spentBehind, topLineOf, tradeLinesOf, tradingCardOf, travelCardOf,
-  travelDaysOf,
+  travelDaysOf, travelTotalsOf,
   type ClosedTrades, type Spending, type SpentAccount, type TopCard, type TopKey, type TradeLine,
 } from '@/lib/home/homeTop';
 import { TOTAL_WORD, statementFailedWords } from '@/lib/home/statementCard';
+import { TRAVEL_NUMBERS, TRAVEL_NUMBER_KEYS, travelDaysCountOf, travelNumbersOf, type TravelNumberKey } from '@/lib/home/travelTop';
 import { WorthChartError, bookDaysOf, worthDaysOf, type BalanceMovesRead, type WorthDay } from '@/lib/home/worthChart';
 import { LEDGER_LOADING_WORDS } from '@/lib/operations/ledger';
 import { BLANK } from '@/lib/table/words';
@@ -120,6 +129,13 @@ export interface BookTopState {
   readonly spending: CardState<Spending>;
   readonly chart: CardState<readonly WorthDay[] | null>;
   readonly none: string;
+  readonly thisYear: boolean;
+}
+
+/** DASH-10 (2027-01-02): what the top of the travel page draws: its four numbers by their keys, what was spent on travel, and whether the dates are this year. */
+export interface TravelTopState {
+  readonly cards: Readonly<Record<TravelNumberKey, CardState<TopCard>>>;
+  readonly spending: CardState<Spending>;
   readonly thisYear: boolean;
 }
 
@@ -312,6 +328,44 @@ export const hiddenBookTopOf = ({ cards, spending, chart, none, thisYear }: Book
   thisYear,
 });
 
+/**
+ * THE STATE OF THE TRAVEL PAGE'S TOP (DASH-10, 2027-01-02), from what the page has worked and read. Its numbers are travelTop.ts's, over the
+ * totals of your travel (homeTop.ts travelTotalsOf), and each waits for what it is read of and for nothing else: what was spent and what is
+ * left of its plan for your income statement alone; what a day cost and how many days there were for the Time tab too — read while it is
+ * read, and failed in its words. What was spent is the Dashboard's own pick of travel.
+ */
+export function travelTopStateOf(input: TopInput): TravelTopState {
+  const { books, yours, spentOf, thisYear } = workingsOf(input);
+  const { time } = input;
+  const totals = over(yours, travelTotalsOf);
+  /** The two numbers that read no day: the statement's alone. */
+  const alone = over(totals, (held) => travelNumbersOf(held, null));
+  /** The two that are said over the Time tab's days. */
+  const byDays = (): typeof alone => {
+    if (totals.kind !== 'ok') return totals;
+    if (time === null) return { kind: 'reading' };
+    if (!time.ok) return { kind: 'failed', words: [time.words] };
+    const { sheet } = time.value;
+    return over(totals, (held) => travelNumbersOf(held, travelDaysCountOf(sheet, books)));
+  };
+  const counted = byDays();
+  return {
+    cards: { spent: over(alone, (numbers) => numbers.spent), daily: over(counted, (numbers) => numbers.daily), days: over(counted, (numbers) => numbers.days), left: over(alone, (numbers) => numbers.left) },
+    spending: spentOf('travel'),
+    thisYear,
+  };
+}
+
+/** THE SAME TOP OF THE TRAVEL PAGE WITH NO AMOUNT IN IT (DASH-10, 2027-01-02), as hiddenBookTopOf: its numbers, and what was spent. How many days is no amount, and is as it was. */
+export const hiddenTravelTopOf = ({ cards, spending, thisYear }: TravelTopState): TravelTopState => ({
+  cards: {
+    spent: hiddenStateOf(cards.spent, hiddenCardOf), daily: hiddenStateOf(cards.daily, hiddenCardOf),
+    days: hiddenStateOf(cards.days, hiddenCardOf), left: hiddenStateOf(cards.left, hiddenCardOf),
+  },
+  spending: hiddenStateOf(spending, hiddenSpendingOf),
+  thisYear,
+});
+
 // ── THE FOUR NUMBERS ────────────────────────────────────────────────────────
 
 const PICTURES: Readonly<Record<TopKey, LucideIcon>> = { personal: UserRound, business: BriefcaseBusiness, trading: ChartCandlestick, travel: Plane };
@@ -319,6 +373,8 @@ const PICTURES: Readonly<Record<TopKey, LucideIcon>> = { personal: UserRound, bu
 const NUMBER_PICTURES: Readonly<Record<Exclude<BookNumberKey, 'left'>, LucideIcon>> = { in: Banknote, out: ReceiptText, cash: Wallet, equity: Wallet, realized: Scale, open: ChartLine };
 const LEFT_PICTURES: Readonly<Record<HomeBook, LucideIcon>> = { personal: PiggyBank, business: ChartColumnBig, trading: ChartCandlestick };
 const numberPictureOf = (book: HomeBook, key: BookNumberKey): LucideIcon => (key === 'left' ? LEFT_PICTURES[book] : NUMBER_PICTURES[key]);
+/** DASH-10 (2027-01-02): the picture of each number of the travel page. */
+const TRAVEL_PICTURES: Readonly<Record<TravelNumberKey, LucideIcon>> = { spent: Plane, daily: Wallet, days: CalendarDays, left: Scale };
 
 /** What a card draws: its number; or, still being read or not read, the long dash and the words for that. */
 function drawnOf(state: CardState<TopCard>): TopCard {
@@ -484,6 +540,7 @@ function SpendingCard({ stateOf, only }: { readonly stateOf: (pick: TopKey) => C
 /**
  * The top, drawn from its state — with no amount in it while they are hidden (DASH-08, 2027-01-01). It reads nothing of the books; an account that is opened asks for its entries.
  * DASH-09 (2027-01-02): a number of a book that has a page opens it, by the one link to a page; Travel spend has no page, and opens nothing.
+ * DASH-10 (2027-01-02): Travel spend has its page, so each of the four numbers opens the page of its own key.
  */
 export function HomeTopView({ state }: { readonly state: HomeTopState }) {
   const [amounts] = useAmounts();
@@ -491,20 +548,17 @@ export function HomeTopView({ state }: { readonly state: HomeTopState }) {
   return (
     <section aria-label={TOP_NAME} className="fr-top" data-home-top>
       <ul className="fr-stats">
-        {TOP_KEYS.map((key) => {
-          const page = HOME_BOOKS.find((book) => book === key);
-          return (
-            <TopStat
-              key={key}
-              name={key}
-              title={TOP_CARDS[key].name}
-              rule={TOP_CARDS[key].rule}
-              Picture={PICTURES[key]}
-              state={cards[key]}
-              opens={page === undefined ? undefined : (name) => <HomePageLink page={page} className="fr-stat__open">{name}</HomePageLink>}
-            />
-          );
-        })}
+        {TOP_KEYS.map((key) => (
+          <TopStat
+            key={key}
+            name={key}
+            title={TOP_CARDS[key].name}
+            rule={TOP_CARDS[key].rule}
+            Picture={PICTURES[key]}
+            state={cards[key]}
+            opens={(name) => <HomePageLink page={key} className="fr-stat__open">{name}</HomePageLink>}
+          />
+        ))}
       </ul>
       <div className="fr-graphs">
         <WorthChart state={chart} thisYear={thisYear} />
@@ -541,6 +595,27 @@ export function BookTopView({ book, state }: { readonly book: HomeBook; readonly
       <div className="fr-graphs">
         <WorthChart state={chart} thisYear={thisYear} owner={book} none={none} />
         <SpendingCard stateOf={() => spending} only={book} />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * THE TOP OF THE TRAVEL PAGE, drawn from its state (DASH-10, 2027-01-02) — with no amount in it while they are hidden. Its four numbers, none of
+ * which opens anything; then the ring of travel alone, in a row of its own. It has no chart.
+ */
+export function TravelTopView({ state }: { readonly state: TravelTopState }) {
+  const [amounts] = useAmounts();
+  const { cards, spending } = amounts === 'hidden' ? hiddenTravelTopOf(state) : state;
+  return (
+    <section aria-label={TOP_NAME} className="fr-top" data-home-top={TRAVEL_PAGE}>
+      <ul className="fr-stats">
+        {TRAVEL_NUMBER_KEYS.map((key) => (
+          <TopStat key={key} name={key} title={TRAVEL_NUMBERS[key].name} rule={TRAVEL_NUMBERS[key].rule} Picture={TRAVEL_PICTURES[key]} state={cards[key]} />
+        ))}
+      </ul>
+      <div className="fr-graphs fr-graphs--one">
+        <SpendingCard stateOf={() => spending} only={TRAVEL_PAGE} />
       </div>
     </section>
   );
@@ -618,6 +693,8 @@ export default function HomeTop({ page, statements, span, today, time, sheets }:
   if (page === 'statements') return null;
   const input: TopInput = { statements, span, today, time, sheets, moves, entries };
   if (page === 'dashboard') return <HomeTopView state={homeTopStateOf(input)} />;
+  // DASH-10 (2027-01-02): the page of your travel has a top of its own.
+  if (page === TRAVEL_PAGE) return <TravelTopView state={travelTopStateOf(input)} />;
   // A book's top has its page for its key: what was picked and opened on one book's page does not stand on another's.
   return <BookTopView key={page} book={page} state={bookTopStateOf(page, input)} />;
 }
